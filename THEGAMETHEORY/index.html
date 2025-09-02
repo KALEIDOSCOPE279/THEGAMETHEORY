@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Game Theory - Forge Your Legend</title>
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Teko:wght@400;600;700&family=Montserrat:wght@400;500;700&display=swap');
+
+    :root {
+        --maroon: #800000;
+        --red: #D2042D;
+        --white: #ffffff;
+        --black: #1a1a1a;
+        --light-bg: #f7f7f7;
+        --grey: rgba(0, 0, 0, 0.08);
+        --cube-size: clamp(250px, 50vw, 400px);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+        width: 100%; font-family: 'Montserrat', sans-serif;
+        background-color: var(--white); color: var(--black);
+        overflow-x: hidden; scroll-behavior: smooth;
+    }
+
+    /* --- Navigation --- */
+    nav {
+        position: fixed; top: 0; width: 100%; padding: 20px 5%; display: flex; justify-content: space-between; align-items: center; z-index: 1000;
+        background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(128, 0, 0, 0.1);
+    }
+    .logo { font-family: 'Teko'; font-size: 2.5rem; color: var(--red); }
+    .nav-links { display: flex; list-style: none; gap: 40px; }
+    .nav-links a { color: var(--maroon); text-decoration: none; font-weight: 500; }
+    .auth-buttons { display: flex; gap: 15px; }
+    .login-btn, .signup-btn {
+        padding: 12px 24px; border-radius: 25px; font-weight: 600; cursor: pointer; text-decoration: none; border: none; transition: all 0.3s ease;
+    }
+    .login-btn { background: transparent; color: var(--maroon); border: 2px solid var(--maroon); }
+    .login-btn:hover { background: var(--maroon); color: var(--white); }
+    .signup-btn { background: var(--red); color: var(--white); }
+    .signup-btn:hover { background: var(--maroon); }
+
+    /* --- Auth Modal --- */
+    .auth-modal {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center;
+        z-index: 1001; opacity: 0; transition: opacity 0.3s ease;
+    }
+    .auth-modal.active { display: flex; opacity: 1; }
+    .auth-content { background: var(--white); padding: 40px; border-radius: 10px; width: 90%; max-width: 400px; text-align: center; transform: scale(0.9); transition: transform 0.3s ease; position: relative; }
+    .auth-modal.active .auth-content { transform: scale(1); }
+    .auth-content h2 { font-family: 'Teko'; color: var(--red); font-size: 2.5rem; }
+    .google-signin { width: 100%; padding: 12px; background: #4285F4; color: white; border: none; border-radius: 5px; margin: 20px 0; cursor: pointer; font-weight: bold; }
+    .auth-input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid var(--maroon); border-radius: 5px; }
+    .close-modal { position: absolute; top: 15px; right: 20px; font-size: 2rem; border: none; background: none; cursor: pointer; color: var(--black); }
+    #authSwitch a { color: var(--maroon); font-weight: bold; text-decoration: none; }
+
+    /* --- Universal Section Styles --- */
+    .section { padding: 120px 5%; }
+    .section-title { font-family: 'Teko'; font-size: clamp(3.5rem, 8vw, 5rem); color: var(--maroon); text-align: center; margin-bottom: 70px; }
+    .cta-button { display: inline-block; padding: 15px 40px; margin-top: 20px; background: var(--red); color: var(--white); border: none; border-radius: 30px; font-size: 1.1rem; font-weight: 600; cursor: pointer; transition: all 0.3s ease; text-decoration: none; }
+    .cta-button:hover { background: var(--maroon); transform: translateY(-3px); }
+    
+    /* --- Hero Section --- */
+    #page1 { position: relative; height: 100vh; display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden; }
+    .hero-content { z-index: 2; padding: 0 20px; }
+    .hero-content h1 { font-family: 'Teko'; font-size: clamp(4rem, 10vw, 8rem); color: var(--maroon); font-weight: 300; line-height: 0.9; }
+    .hero-content h1 span { color: var(--red); font-weight: 700; }
+    .hero-content h2 { font-family: 'Teko'; font-size: 2.5rem; color: var(--black); margin-top: 20px; letter-spacing: 2px; }
+    .text-behind { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; z-index: 1; display: flex; flex-direction: column; justify-content: space-around; }
+    .text-track { display: flex; width: max-content; animation: move-text 15s linear infinite; }
+    .text-track h1 { font-family: 'Teko'; font-size: clamp(8rem, 20vw, 15rem); color: var(--grey); white-space: nowrap; padding: 0 50px; }
+    @keyframes move-text { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+    
+    /* --- Scroll-Controlled Cube Section --- */
+    #page2 { height: 500vh; position: relative; }
+    .cube-sticky-container { height: 100vh; width: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .cube-container { width: var(--cube-size); height: var(--cube-size); transform-style: preserve-3d; perspective: 1500px; }
+    .cube-face {
+        position: absolute; width: 100%; height: 100%; background-size: cover; background-position: center;
+        border: 3px solid var(--red); border-radius: 20px;
+    }
+    .cube-face.top { background-image: url('THE SWORD.png'); transform: rotateX(90deg) translateZ(calc(var(--cube-size) / 2)); }
+    .cube-face.front { background-image: url('THE SWORD.png'); transform: translateZ(calc(var(--cube-size) / 2)); }
+    .cube-face.right { background-image: url('MOMO ISSUES.png'); transform: rotateY(90deg) translateZ(calc(var(--cube-size) / 2)); }
+    .cube-face.back { background-image: url('SIYAPPA.png'); transform: rotateY(180deg) translateZ(calc(var(--cube-size) / 2)); }
+    .cube-face.left { background-image: url('PREDATOR.png'); transform: rotateY(-90deg) translateZ(calc(var(--cube-size) / 2)); }
+    .cube-face.bottom { background-image: url('THE SWORD.png'); transform: rotateX(-90deg) translateZ(calc(var(--cube-size) / 2)); }
+    
+    /* --- Combo Section --- */
+    #combos { background-color: var(--light-bg); }
+    .combo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 30px; }
+    .combo-card { background: var(--white); padding: 30px; border-radius: 15px; border: 1px solid var(--maroon); transition: transform 0.3s ease; }
+    .combo-card:hover { transform: translateY(-10px); }
+    .combo-card h3 { font-family: 'Teko'; font-size: 2.2rem; color: var(--red); }
+    
+    /* --- Arsenal Section --- */
+    #arsenal { background: var(--white); }
+    .game-entry { display: flex; align-items: center; justify-content: center; gap: 5%; margin-bottom: 150px; }
+    .game-entry.layout-reversed { flex-direction: row-reverse; }
+    .game-card { width: 40%; max-width: 450px; transform-style: preserve-3d; transition: transform 0.1s; }
+    .game-card img { width: 100%; border-radius: 15px; box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+    .game-description { width: 40%; }
+    .game-description h3 { font-family: 'Teko'; font-size: 3rem; color: var(--red); }
+    .game-description p { margin-top: 10px; line-height: 1.6; }
+    .game-info { list-style-type: none; padding: 0; margin: 15px 0; }
+    .game-info li { margin-bottom: 5px; }
+
+    /* --- Arsenal Modal --- */
+    .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1002; display: none; justify-content: center; align-items: center; opacity: 0; transition: opacity 0.3s ease; }
+    .modal-overlay.active { display: flex; opacity: 1; }
+    .modal-content { width: 90%; max-width: 1000px; background: var(--white); border-radius: 20px; padding: 30px; position: relative; }
+    .modal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px; align-items: center; }
+    .carousel-container { position: relative; overflow: hidden; border-radius: 15px; }
+    .carousel-track { display: flex; transition: transform 0.5s ease; }
+    .carousel-track img { width: 100%; flex-shrink: 0; }
+    .carousel-button { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.5); color: white; border: none; padding: 10px 15px; cursor: pointer; z-index: 1; }
+    .prev { left: 10px; } .next { right: 10px; }
+    .modal-info h3 { font-family: 'Teko'; font-size: 3rem; color: var(--red); }
+    .modal-info p { margin-bottom: 20px; }
+    
+    /* --- About & Footer --- */
+    #about { background: var(--light-bg); }
+    .about-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 50px; align-items: center; max-width: 1400px; margin: 0 auto; }
+    .about-content h1 { text-align: left; }
+    .about-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; text-align: center; margin-top: 30px; }
+    .stat-number { font-family: 'Teko'; font-size: 3rem; color: var(--red); }
+    .floating-cards { display: flex; justify-content: center; gap: 20px; font-size: 4rem; color: var(--maroon); user-select: none; }
+    
+    footer { padding: 50px 5%; background: var(--maroon); color: var(--white); }
+    .footer-content { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 40px; max-width: 1400px; margin: 0 auto; text-align: left; }
+    .footer-section h4 { color: var(--red); font-family: 'Teko'; font-size: 1.8rem; }
+    .footer-section a { color: var(--white); text-decoration: none; display: block; margin-bottom: 10px; }
+    .footer-social { display: flex; gap: 15px; margin-top: 15px; }
+    .footer-social a { width: 40px; height: 40px; background: rgba(255,255,255,0.1); border-radius: 50%; display: flex; justify-content: center; align-items: center; }
+    .footer-social svg { fill: var(--white); }
+    .footer-bottom { text-align: center; margin-top: 40px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.2); }
+</style>
+</head>
+<body>
+
+<div id="loading"><h1>THE GAME THEORY</h1></div>
+<nav id="nav">
+    <div class="logo">THE GAME THEORY</div>
+    <div class="nav-links"><a href="#page1">Home</a><a href="#page2">Games Cube</a><a href="#combos">Combos</a><a href="#arsenal">Arsenal</a><a href="#about">About</a></div>
+    <div class="auth-buttons"><button class="login-btn" onclick="openAuthModal('login')">Login</button><button class="signup-btn" onclick="openAuthModal('signup')">Sign Up</button></div>
+</nav>
+<div class="auth-modal" id="authModal"><div class="auth-content"><button class="close-modal" onclick="closeAuthModal()">&times;</button><h2 id="authTitle">Login</h2><button class="google-signin">Continue with Google</button><p style="color:#666;margin:15px 0;">or</p><form id="authForm"><input type="email" class="auth-input" placeholder="Email"><input type="password" class="auth-input" placeholder="Password"><button type="submit" class="cta-button" id="authSubmit" style="width:100%;margin-top:10px;">Login</button></form><p style="margin-top:20px;"><span id="authSwitch">Don't have an account? <a href="#" onclick="switchAuthMode(event)">Sign up</a></span></p></div></div>
+<div class="modal-overlay"><div class="modal-content"><span class="close-modal">&times;</span><div class="modal-grid"><div class="carousel-container"><div class="carousel-track"></div><button class="carousel-button prev">&lt;</button><button class="carousel-button next">&gt;</button></div><div class="modal-info"><h3 class="modal-title"></h3><p class="modal-description"></p><ul class="game-info"></ul><a href="#" class="cta-button buy-now">Buy Now</a></div></div></div></div>
+
+<main id="main">
+    <div id="page1"><div class="text-behind"><div class="text-track"><h1>THE GAME THEORY • FORGE YOUR LEGEND •</h1><h1>THE GAME THEORY • FORGE YOUR LEGEND •</h1></div><div class="text-track"><h1>ENTER THE GAMING WORLD • STRATEGY & SKILL •</h1><h1>ENTER THE GAMING WORLD • STRATEGY & SKILL •</h1></div></div><div class="hero-content"><h1>THE GAME<span>THEORY</span></h1><h2>LVL UP YOUR GAME NIGHTS</h2><a href="#arsenal" class="cta-button">EXPLORE GAMES</a></div></div>
+    <div id="page2" class="section"><div class="cube-sticky-container"><div class="cube-container"><div class="cube-face top"></div><div class="cube-face front"></div><div class="cube-face right"></div><div class="cube-face back"></div><div class="cube-face left"></div><div class="cube-face bottom"></div></div></div></div>
+    <div id="combos" class="section"><h1 class="section-title">LEGENDARY COMBOS</h1><div class="combo-grid"><div class="combo-card"><h3>CHILL MAAR</h3><p>Stay cool under pressure and master strategic patience.</p></div><div class="combo-card"><h3>COMBO READY HAI</h3><p>Execute devastating combinations that leave enemies stunned.</p></div><div class="combo-card"><h3>BHAI, YE TOH TOXIC AF</h3><p>Unleash chaos with moves so ruthless, they'll question your loyalty.</p></div><div class="combo-card"><h3>SWIPE LEFT</h3><p>Some plays are so bad, they deserve to be rejected immediately.</p></div></div></div>
+    <div id="arsenal" class="section">
+        <h1 class="section-title">OUR ARSENAL</h1>
+        <!-- Game entries are populated by JavaScript -->
+    </div>
+    <div id="about" class="section">
+        <div class="about-container">
+            <div class="about-content">
+                <h1 class="section-title" style="text-align: left;">THE VIBE</h1>
+                <p>It all started with a vibe check. We realized most games were getting kinda stale. So, we decided to drop a series of authentic desi games with a modern glow-up. Forget boring rules and endless scrolling—our games are about epic moments, inside jokes, and creating core memories.</p>
+                <p style="margin-top: 15px;">Our mission? To make your game nights legendary. Each box is packed with high-quality craft, fire art, and gameplay that’s straight-up addictive. It’s not just a game; it’s a whole mood.</p>
+                <div class="about-stats">
+                    <div class="stat-item"><div id="gamers-stat" class="stat-number">0</div><div class="stat-label">Happy Gamers</div></div>
+                    <div class="stat-item"><div id="games-stat" class="stat-number">0</div><div class="stat-label">Epic Games</div></div>
+                    <div class="stat-item"><div id="nights-stat" class="stat-number">0</div><div class="stat-label">Game Nights</div></div>
+                </div>
+            </div>
+            <div class="about-visual"><div class="floating-cards"><span>♠</span><span>♥</span><span>♦</span><span>♣</span></div></div>
+        </div>
+    </div>
+</main>
+<footer>
+    <div class="footer-content">
+        <div class="footer-section"><h3>THE GAME THEORY</h3><p>Forging legends, one game at a time. No cap.</p>
+            <div class="footer-social">
+                <a href="#"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2.04C6.5 2.04 2 6.53 2 12.06c0 4.98 3.66 9.14 8.44 9.9v-7.02H7.97v-2.89h2.47V9.6c0-2.45 1.44-3.79 3.65-3.79 1.05 0 2.15.19 2.15.19v2.47h-1.26c-1.21 0-1.57.72-1.57 1.51v1.83h2.78l-.45 2.89h-2.33v7.02C18.34 21.2 22 17.04 22 12.06c0-5.53-4.5-10.02-10-10.02z"/></svg></a>
+                <a href="#"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M22.46 6c-.77.35-1.6.58-2.46.67.88-.53 1.56-1.37 1.88-2.38-.83.49-1.74.85-2.7 1.03A4.37 4.37 0 0 0 16.5 4a4.32 4.32 0 0 0-4.32 4.32c0 .34.04.67.11.99A12.28 12.28 0 0 1 3.27 5.15a4.33 4.33 0 0 0 1.34 5.78c-.7-.02-1.37-.21-1.95-.53v.05c0 2.2 1.57 4.03 3.64 4.45-.38.1-.78.15-1.18.15-.29 0-.58-.03-.86-.08.58 1.8 2.26 3.12 4.25 3.16A8.67 8.67 0 0 1 2.25 18.6a12.23 12.23 0 0 0 6.65 1.94c7.98 0 12.34-6.61 12.34-12.34 0-.19 0-.38-.01-.56.84-.6 1.56-1.36 2.14-2.23z"/></svg></a>
+                <a href="#"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2m-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6m9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg></a>
+            </div>
+        </div>
+        <div class="footer-section"><h4>STAY IN THE LOOP</h4><p>Get alpha access and exclusive drops.</p><form style="margin-top:10px;"><input type="email" placeholder="Your Email" style="padding:10px; border-radius:5px; border:none; width: 100%;"></form></div>
+        <div class="footer-section"><h4>Links</h4><ul><li><a href="#arsenal">Games</a></li><li><a href="#about">About</a></li></ul></div>
+        <div class="footer-section"><h4>Support</h4><ul><li><a href="#">Help Center</a></li><li><a href="#">Contact Us</a></li></ul></div>
+    </div>
+    <div class="footer-bottom"><p>&copy; 2024 The Game Theory. All rights reserved.</p></div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollToPlugin.min.js"></script>
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/vanilla-tilt@1.7.2/dist/vanilla-tilt.min.js"></script>
+<script>
+    gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
+
+    // --- DYNAMIC GAME DATA & ARSENAL CREATION ---
+    const gamesData = [
+        { title: "The Sword", shortDesc: "\"I like you. But I need to breathe.\" A game of intense strategy.", longDesc: "In a world shrouded in twilight, The Sword is a game of intense one-on-one strategy. Players must anticipate their opponent's moves, manage their resources, and know the precise moment to strike.", images: "THE SWORD.png,PREDATOR.png,SIYAPPA.png", players: "2", age: "14+", time: "30-45 min" },
+        { title: "Siyappa", shortDesc: "Embrace the drama. A luxurious game of high society, secrets, and scandals.", longDesc: "Dive into a world of high-stakes drama and luxurious secrets. Siyappa is a party game where players navigate social ladders, forge alliances, and expose scandals. Perfect for a night of glamour and gossip.", images: "SIYAPPA.png,THE SWORD.png,CHEF'S KISS.png", players: "3-8", age: "16+", time: "45-60 min" },
+        { title: "Momo Issues", shortDesc: "A deliciously chaotic party game that will leave you hungry for more.", longDesc: "Get ready for delicious chaos! Momo Issues is a fast-paced, quirky party game where players race to collect ingredients, fulfill orders, and sabotage their friends. An instant hit for any game night.", images: "MOMO ISSUES.png,CHEF'S KISS.png,PREDATOR.png", players: "4-10", age: "12+", time: "20-30 min" },
+        { title: "Chef's Kiss", shortDesc: "Pixel-perfect culinary combat. Face off for the ultimate title of top chef.", longDesc: "Pixel-perfect culinary combat awaits! Chef's Kiss is a retro-themed card game where players compete to create the most impressive dishes. With a charming 8-bit aesthetic, you'll battle to earn the title of Top Chef.", images: "CHEF'S KISS.png,MOMO ISSUES.png,THE SWORD.png", players: "2-4", age: "10+", time: "60-90 min" },
+        { title: "Predator", shortDesc: "Design, deceive, and dominate. A strategic game of planning and construction.", longDesc: "Design, deceive, and dominate in this intricate game of strategy. As an Architect, you will lay down plans, build magnificent structures, and cleverly obstruct your rivals. Every move shapes the board.", images: "PREDATOR.png,SIYAPPA.png,CASH NOVA (4).png", players: "2-5", age: "14+", time: "75-120 min" },
+        { title: "Cash Nova", shortDesc: "Build your empire and dominate the financial universe.", longDesc: "The ultimate money management game where you build your financial empire, make shrewd deals, and outmaneuver your opponents to dominate the economic landscape.", images: "CASH NOVA (4).png,THE SWORD.png,PREDATOR.png", players: "2-6", age: "16+", time: "90-150 min" }
+    ];
+
+    const arsenalSection = document.getElementById('arsenal');
+    gamesData.forEach((game, index) => {
+        const entry = document.createElement('section');
+        entry.className = 'game-entry';
+        if (index % 2 !== 0) entry.classList.add('layout-reversed');
+        
+        entry.dataset.title = game.title;
+        entry.dataset.description = game.longDesc;
+        entry.dataset.images = game.images;
+        entry.dataset.players = game.players;
+        entry.dataset.age = game.age;
+        entry.dataset.time = game.time;
+
+        entry.innerHTML = `
+            <div class="game-card" data-tilt><img src="${game.images.split(',')[0]}" alt="${game.title}"></div>
+            <div class="game-description">
+                <h3>${game.title}</h3>
+                <p>${game.shortDesc}</p>
+                <button class="cta-button">Learn More</button>
+            </div>
+        `;
+        arsenalSection.appendChild(entry);
+    });
+
+    // --- LOADING SCREEN ---
+    window.addEventListener("load", () => {
+        gsap.to("#loading", { opacity: 0, duration: 0.5, onComplete: () => document.getElementById("loading").style.display = "none" });
+    });
+
+    // --- AUTH MODAL ---
+    const authModal = document.getElementById('authModal');
+    let isLoginMode = true;
+    function openAuthModal(mode) {
+        isLoginMode = mode === 'login';
+        document.getElementById('authTitle').textContent = isLoginMode ? 'Login' : 'Sign Up';
+        document.getElementById('authSubmit').textContent = isLoginMode ? 'Login' : 'Sign Up';
+        document.getElementById('authSwitch').innerHTML = isLoginMode ? 'Don\'t have an account? <a href="#" onclick="switchAuthMode(event)">Sign up</a>' : 'Already have an account? <a href="#" onclick="switchAuthMode(event)">Login</a>';
+        authModal.classList.add('active');
+    }
+    function closeAuthModal() { authModal.classList.remove('active'); }
+    function switchAuthMode(e) { e.preventDefault(); openAuthModal(isLoginMode ? 'signup' : 'login'); }
+    
+    // --- NAVIGATION ---
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function (e) {
+            e.preventDefault();
+            gsap.to(window, { duration: 1.5, scrollTo: this.getAttribute('href'), ease: "power2.inOut" });
+        });
+    });
+
+    // --- GSAP ANIMATIONS ---
+    gsap.from("nav", { y: -100, duration: 1, ease: 'power3.out', delay: 0.5 });
+    gsap.from(".hero-content > *", { y: 50, opacity: 0, duration: 1.2, stagger: 0.2, ease: 'power3.out', delay: 0.8 });
+
+    const cube = document.querySelector(".cube-container");
+    gsap.set(cube, { rotationX: 90, rotationY: 0 });
+    gsap.timeline({
+        scrollTrigger: {
+            trigger: "#page2", pin: ".cube-sticky-container", scrub: 1,
+            start: "top top", end: "+=4000",
+        }
+    })
+    .to(cube, { rotationX: 0, ease: "none" })
+    .to(cube, { rotationY: -90, ease: "none" })
+    .to(cube, { rotationY: -180, ease: "none" })
+    .to(cube, { rotationY: -270, ease: "none" })
+    .to(cube, { rotationX: -90, ease: "none" });
+
+    ScrollTrigger.create({
+        trigger: "#about", start: "top 70%", once: true,
+        onEnter: () => {
+            gsap.to("#gamers-stat", { innerText: 50000, duration: 2, snap: { innerText: 1 }, onUpdate: function() { this.targets()[0].innerText = Math.ceil(this.targets()[0].innerText).toLocaleString() + "+"; } });
+            gsap.to("#games-stat", { innerText: 6, duration: 1.5, snap: { innerText: 1 } });
+            gsap.to("#nights-stat", { innerText: 500, duration: 2, snap: { innerText: 1 }, onUpdate: function() { this.targets()[0].innerText += "+"; } });
+        }
+    });
+
+    // --- TILT & MODAL LOGIC ---
+    VanillaTilt.init(document.querySelectorAll(".game-card"), { max: 15, speed: 400, glare: true, "max-glare": 0.5 });
+    
+    const modalOverlay = document.querySelector('.modal-overlay');
+    const modalTitle = document.querySelector('.modal-title');
+    const modalDesc = document.querySelector('.modal-description');
+    const modalInfoList = document.querySelector('.modal-info .game-info');
+    const carouselTrack = document.querySelector('.carousel-track');
+    let currentSlide = 0;
+
+    document.querySelectorAll('.game-entry .cta-button').forEach(button => {
+        button.addEventListener('click', (e) => {
+            const entry = e.target.closest('.game-entry');
+            modalTitle.textContent = entry.dataset.title;
+            modalDesc.textContent = entry.dataset.description;
+            modalInfoList.innerHTML = `
+                <li><strong>Players:</strong> ${entry.dataset.players}</li>
+                <li><strong>Age:</strong> ${entry.dataset.age}</li>
+                <li><strong>Time:</strong> ${entry.dataset.time}</li>
+            `;
+            const images = entry.dataset.images.split(',');
+            carouselTrack.innerHTML = '';
+            images.forEach(img => carouselTrack.innerHTML += `<img src="${img.trim()}" alt="${entry.dataset.title}">`);
+            currentSlide = 0;
+            updateCarousel();
+            modalOverlay.classList.add('active');
+        });
+    });
+
+    function updateCarousel() { carouselTrack.style.transform = `translateX(-${currentSlide * 100}%)`; }
+    document.querySelector('.next').addEventListener('click', () => { currentSlide = (currentSlide + 1) % carouselTrack.children.length; updateCarousel(); });
+    document.querySelector('.prev').addEventListener('click', () => { currentSlide = (currentSlide - 1 + carouselTrack.children.length) % carouselTrack.children.length; updateCarousel(); });
+    modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay || e.target.classList.contains('close-modal')) { modalOverlay.classList.remove('active'); } });
+</script>
+</body>
+</html>
